@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sagar Deori Pro - Ultimate Edition</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        :root { 
+            --primary: #2E7D32; 
+            --bg: #000000; 
+            --card: #1A1A1A; 
+            --text: #FFFFFF;
+            --accent: #FFD600;
+            --danger: #D32F2F;
+            --success: #25D366;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Roboto, sans-serif; 
+            background: var(--bg); 
+            color: var(--text); 
+            margin: 0; 
+            padding-bottom: 30px; 
+            overflow-x: hidden;
+        }
+
+        /* --- Login System --- */
+        #loginScreen { 
+            position: fixed; inset: 0; background: #000; z-index: 9999; 
+            display: flex; align-items: center; justify-content: center; 
+        }
+        .login-box { 
+            background: var(--card); width: 85%; max-width: 380px; 
+            padding: 40px 30px; border-radius: 35px; text-align: center; 
+            border: 1px solid #333; box-shadow: 0 0 30px rgba(46, 125, 50, 0.3);
+        }
+        .login-logo { 
+            width: 110px; height: 110px; border-radius: 50%; 
+            border: 4px solid var(--primary); margin-bottom: 20px;
+            object-fit: cover;
+        }
+
+        /* --- Dashboard Header --- */
+        .dash-header { 
+            background: linear-gradient(180deg, var(--primary) 0%, #1B5E20 100%); 
+            padding: 40px 20px; border-radius: 0 0 50px 50px; 
+            text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .main-balance { font-size: 48px; font-weight: bold; color: var(--accent); margin: 10px 0; }
+        .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 25px; }
+        .stat-card { 
+            background: rgba(0,0,0,0.25); padding: 15px; border-radius: 20px; 
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* --- Quick Menu Icons --- */
+        .menu-grid { 
+            display: grid; grid-template-columns: repeat(3, 1fr); 
+            gap: 20px; padding: 30px 20px; 
+        }
+        .menu-item { 
+            background: var(--card); padding: 20px 10px; border-radius: 25px; 
+            text-align: center; border: 1px solid #222; transition: 0.3s;
+            cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .menu-item:active { transform: scale(0.9); background: #222; }
+        .menu-item img { width: 45px; height: 45px; margin-bottom: 10px; }
+        .menu-item span { font-size: 12px; font-weight: bold; color: #bbb; display: block; }
+
+        /* --- Sections / Pages --- */
+        .page { display: none; padding: 20px; animation: slideUp 0.4s ease-out; }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .app-card { 
+            background: var(--card); padding: 25px; border-radius: 30px; 
+            margin-bottom: 20px; border: 1px solid #333; 
+        }
+        
+        /* --- Inputs & Buttons --- */
+        label { display: block; margin-bottom: 5px; font-size: 14px; color: #888; margin-left: 5px;}
+        input, select, button { 
+            width: 100%; padding: 16px; margin: 10px 0; border-radius: 15px; 
+            border: 1px solid #333; background: #252525; color: #fff; 
+            font-size: 16px; outline: none; box-sizing: border-box;
+        }
+        button { 
+            background: var(--primary); border: none; font-weight: bold; 
+            cursor: pointer; margin-top: 15px; transition: 0.3s;
+        }
+        button:active { filter: brightness(1.2); }
+        .btn-back { background: #333; margin-top: 10px; }
+        .btn-danger { background: var(--danger); }
+        .btn-wa { background: var(--success); }
+
+        /* --- Custom Features --- */
+        .rate-info { 
+            background: rgba(255, 214, 0, 0.1); color: var(--accent);
+            padding: 10px; border-radius: 10px; text-align: center;
+            font-size: 14px; font-weight: bold; border: 1px dashed var(--accent);
+        }
+        .video-wrapper { 
+            position: relative; padding-bottom: 56.25%; height: 0; 
+            border-radius: 20px; overflow: hidden; background: #000;
+        }
+        .video-wrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+
+        /* --- List View --- */
+        .list-box { 
+            background: var(--card); padding: 18px; border-radius: 20px; 
+            margin-bottom: 12px; border-left: 6px solid var(--primary);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .list-box.pending { border-left-color: var(--danger); }
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; text-transform: uppercase; font-weight: bold; }
+        .badge-paid { background: var(--primary); }
+        .badge-pend { background: var(--danger); }
+
+        /* --- Aviso Modal --- */
+        #avisoModal { 
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95); 
+            z-index: 99999; display: none; align-items: center; justify-content: center; 
+        }
+        .aviso-content { 
+            background: #fff; color: #000; width: 85%; max-width: 320px; 
+            padding: 30px; border-radius: 25px; text-align: center; 
+        }
+        .aviso-content a { color: #0066ff; text-decoration: none; display: block; margin: 10px 0; font-weight: bold; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div id="loginScreen">
+    <div class="login-box">
+        <img src="https://i.ibb.co/6R2F8xH0/Screenshot-2026-02-27-20-53-13-067-com-miui-gallery.jpg" class="login-logo">
+        <h2 style="margin: 0;">Sagar Deori Pro</h2>
+        <p style="color: #666; font-size: 13px;">Tractor Hisab Management</p>
+        <div style="margin-top: 25px;">
+            <input type="text" id="username" placeholder="यूजरनेम">
+            <input type="password" id="password" placeholder="पासवर्ड">
+            <button onclick="doLogin()">लॉगिन करें 🚜</button>
+        </div>
+    </div>
+</div>
+
+<div id="avisoModal">
+    <div class="aviso-content">
+        <h2 style="margin-top:0; color:var(--primary);">सूचना (Aviso)</h2>
+        <p><b>Owner: सागर देवरी</b></p>
+        <hr>
+        <a href="https://youtube.com/@houtomakeffmax?si=Y-J_rSKmqtgzgLbd">📺 New YouTube Channel</a>
+        <a href="https://t.me/+uWEyY3afDallYjU1">💬 New Telegram Group</a>
+        <a href="https://youtube.com/@SagarDevri">🎥 Official Sagar Deori</a>
+        <a href="https://www.openlink.co/riverxe1014">🔗 Official Links</a>
+        <button onclick="closeAviso()" style="background:#000; color:#fff; width:120px; border-radius:10px;">बंद करें</button>
+    </div>
+</div>
+
+<div id="mainApp" style="display:none;">
+    
+    <div class="dash-header">
+        <span style="opacity:0.7; font-size:14px; text-transform:uppercase; letter-spacing:1px;">कुल नकद कमाई</span>
+        <div class="main-balance" id="displayEarned">₹ 0.00</div>
+        <div class="stats-row">
+            <div class="stat-card">
+                <small style="color:#aaa;">बकाया उधारी</small><br>
+                <b style="color:var(--danger); font-size:20px;" id="displayPending">₹ 0</b>
+            </div>
+            <div class="stat-card">
+                <small style="color:#aaa;">डीजल खर्च</small><br>
+                <b style="color:#ffa726; font-size:20px;" id="displayDiesel">₹ 0</b>
+            </div>
+        </div>
+    </div>
+
+    <div id="homePage">
+        <div class="menu-grid">
+            <div class="menu-item" onclick="nav('calcPage')">
+                <img src="https://cdn-icons-png.flaticon.com/512/2311/2311993.png">
+                <span>नया हिसाब</span>
+            </div>
+            <div class="menu-item" onclick="nav('dieselPage')">
+                <img src="https://cdn-icons-png.flaticon.com/512/1505/1505572.png">
+                <span>डीजल डायरी</span>
+            </div>
+            <div class="menu-item" onclick="nav('pendingPage')">
+                <img src="https://cdn-icons-png.flaticon.com/512/5501/5501375.png">
+                <span>उधारी लिस्ट</span>
+            </div>
+            <div class="menu-item" onclick="nav('historyPage')">
+                <img src="https://cdn-icons-png.flaticon.com/512/2645/2645851.png">
+                <span>पूरी लिस्ट</span>
+            </div>
+            <div class="menu-item" onclick="nav('videoPage')">
+                <img src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png">
+                <span>वीडियो प्लेयर</span>
+            </div>
+            <div class="menu-item" onclick="exportToExcel()">
+                <img src="https://cdn-icons-png.flaticon.com/512/732/732220.png">
+                <span>Excel रिपोर्ट</span>
+            </div>
+            <div class="menu-item" onclick="logout()">
+                <img src="https://cdn-icons-png.flaticon.com/512/1828/1828445.png">
+                <span>लॉग आउट</span>
+            </div>
+            <div class="menu-item" onclick="window.location.reload()">
+                <img src="https://cdn-icons-png.flaticon.com/512/1828/1828491.png">
+                <span>Refresh</span>
+            </div>
+            <div class="menu-item" onclick="clearAllData()" style="border-color:#500;">
+                <img src="https://cdn-icons-png.flaticon.com/512/3096/3096673.png">
+                <span style="color:var(--danger);">Clear Data</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="calcPage" class="page">
+        <div class="app-card">
+            <h3 style="margin-top:0;">🚜 नया काम जोड़ें</h3>
+            
+            <label>किसान का नाम</label>
+            <input type="text" id="fName" placeholder="जैसे: रामलाल पटेल">
+            
+            <label>तारीख चुनें</label>
+            <input type="date" id="fDate">
+
+            <label>रेट (रुपये प्रति घंटा)</label>
+            <select id="fRate" onchange="updateMinuteInfo()"></select>
+            <div class="rate-info" id="rateMsg">1 मिनट = ₹ 11.67</div>
+
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <div style="flex:1">
+                    <label>शुरू समय</label>
+                    <input type="time" id="startTime">
+                </div>
+                <div style="flex:1">
+                    <label>अंत समय</label>
+                    <input type="time" id="endTime">
+                </div>
+            </div>
+
+            <button onclick="calculateMoney()">💰 हिसाब निकालें</button>
+
+            <div id="resultBox" style="display:none; text-align:center; margin-top:25px; border-top:1px solid #333; padding-top:20px;">
+                <h1 id="resAmount" style="color:var(--accent); font-size:45px; margin:0;">₹ 0.00</h1>
+                <p id="resTimeLabel" style="font-weight:bold; margin:5px 0;">0 घंटा 0 मिनट</p>
+                
+                <select id="paymentStatus" style="background:#333; border: 2px solid var(--primary);">
+                    <option value="Paid">नकद मिल गए (Paid)</option>
+                    <option value="Pending">उधार है (Pending)</option>
+                </select>
+
+                <button onclick="saveAndGeneratePDF()" style="background:var(--accent); color:#000;">📥 सेव करें और PDF रसीद लें</button>
+                <button onclick="shareWhatsApp()" class="btn-wa">💬 WhatsApp रसीद भेजें</button>
+            </div>
+        </div>
+        <button class="btn-back" onclick="goHome()">⬅️ वापस होम पर</button>
+    </div>
+
+    <div id="dieselPage" class="page">
+        <div class="app-card">
+            <h3 style="margin-top:0;">⛽ डीजल एंट्री</h3>
+            <label>तारीख</label>
+            <input type="date" id="dDate">
+            <label>कितना लीटर?</label>
+            <input type="number" id="dLitre" placeholder="00">
+            <label>कुल खर्च (रुपये)</label>
+            <input type="number" id="dCost" placeholder="₹ 000">
+            <button onclick="saveDiesel()">⛽ डीजल रिकॉर्ड सेव करें</button>
+        </div>
+        <div id="dieselListContainer"></div>
+        <button class="btn-back" onclick="goHome()">⬅️ वापस</button>
+    </div>
+
+    <div id="historyPage" class="page">
+        <h3 style="margin:0 0 15px 5px;">📚 पूरा इतिहास (History)</h3>
+        <div id="historyListContainer"></div>
+        <button class="btn-back" onclick="goHome()">⬅️ वापस</button>
+    </div>
+
+    <div id="pendingPage" class="page">
+        <h3 style="margin:0 0 15px 5px; color:var(--danger);">🚩 बकाया उधारी लिस्ट</h3>
+        <div id="pendingListContainer"></div>
+        <button class="btn-back" onclick="goHome()">⬅️ वापस</button>
+    </div>
+
+    <div id="videoPage" class="page">
+        <div class="app-card">
+            <h3 style="margin-top:0;">📺 सागर देवरी स्पेशल</h3>
+            <div class="video-wrapper">
+                <iframe src="https://www.youtube.com/embed/j88O5_g9_0Y" allowfullscreen></iframe>
+            </div>
+            <p style="font-size:13px; color:#888; margin-top:15px;">ट्रैक्टर की नई वीडियो और जानकारी यहाँ देखें।</p>
+            <button onclick="window.open('https://youtube.com/@SagarDevri')" style="background:#FF0000;">YouTube चैनल पर जाएं</button>
+        </div>
+        <button class="btn-back" onclick="goHome()">⬅️ वापस</button>
+    </div>
+
+</div>
+
+<script>
+    let activeUser = "";
+    const { jsPDF } = window.jspdf;
+
+    window.onload = () => {
+        const session = localStorage.getItem('sagar_pro_session');
+        if(session) {
+            activeUser = session;
+            launchApp();
+        }
+        buildRateDropdown();
+    };
+
+    function buildRateDropdown() {
+        const select = document.getElementById('fRate');
+        for(let i=300; i<=2500; i+=50) {
+            let opt = document.createElement('option');
+            opt.value = i;
+            opt.innerText = `रेट: ₹${i} / घंटा`;
+            if(i === 700) opt.selected = true;
+            select.appendChild(opt);
+        }
+        updateMinuteInfo();
+    }
+
+    function updateMinuteInfo() {
+        const r = document.getElementById('fRate').value;
+        document.getElementById('rateMsg').innerText = `1 मिनट = ₹ ${(r/60).toFixed(2)}`;
+    }
+
+    function doLogin() {
+        const u = document.getElementById('username').value.trim();
+        const p = document.getElementById('password').value.trim();
+        
+        if(!u || !p) { alert("कृपया नाम और पासवर्ड भरें!"); return; }
+
+        let users = JSON.parse(localStorage.getItem('sagar_pro_users') || "{}");
+        
+        if(!users[u]) {
+            users[u] = p;
+            localStorage.setItem('sagar_pro_users', JSON.stringify(users));
+        } else {
+            if(users[u] !== p) { alert("पासवर्ड गलत है!"); return; }
+        }
+
+        activeUser = u;
+        localStorage.setItem('sagar_pro_session', u);
+        launchApp();
+    }
+
+    function launchApp() {
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'block';
+        document.getElementById('fDate').valueAsDate = new Date();
+        document.getElementById('dDate').valueAsDate = new Date();
+        
+        if(!sessionStorage.getItem('sagar_pro_aviso')) {
+            document.getElementById('avisoModal').style.display = 'flex';
+        }
+        refreshDashboard();
+    }
+
+    function closeAviso() {
+        document.getElementById('avisoModal').style.display = 'none';
+        sessionStorage.setItem('sagar_pro_aviso', 'true');
+    }
+
+    function logout() {
+        localStorage.removeItem('sagar_pro_session');
+        location.reload();
+    }
+
+    function nav(pageId) {
+        document.getElementById('homePage').style.display = 'none';
+        document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+        document.getElementById(pageId).style.display = 'block';
+        
+        if(pageId === 'historyPage') renderHistory();
+        if(pageId === 'pendingPage') renderPending();
+        if(pageId === 'dieselPage') renderDiesel();
+    }
+
+    function goHome() {
+        document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+        document.getElementById('homePage').style.display = 'block';
+        refreshDashboard();
+    }
+
+    function calculateMoney() {
+        const s = document.getElementById('startTime').value;
+        const e = document.getElementById('endTime').value;
+        const r = document.getElementById('fRate').value;
+
+        if(!s || !e) { alert("समय दर्ज करें!"); return; }
+
+        let startArr = s.split(':');
+        let endArr = e.split(':');
+        
+        let startMin = parseInt(startArr[0]) * 60 + parseInt(startArr[1]);
+        let endMin = parseInt(endArr[0]) * 60 + parseInt(endArr[1]);
+
+        let diff = endMin - startMin;
+        if(diff < 0) diff += 1440;
+
+        let finalAmount = (diff * (r/60)).toFixed(2);
+        
+        document.getElementById('resAmount').innerText = "₹ " + finalAmount;
+        document.getElementById('resTimeLabel').innerText = Math.floor(diff/60) + " घंटा " + (diff%60) + " मिनट";
+        document.getElementById('resultBox').style.display = 'block';
+    }
+
+    function saveAndGeneratePDF() {
+        const record = {
+            id: Date.now(),
+            name: document.getElementById('fName').value || "अज्ञात किसान",
+            date: document.getElementById('fDate').value,
+            time: document.getElementById('resTimeLabel').innerText,
+            amount: parseFloat(document.getElementById('resAmount').innerText.replace('₹ ','')),
+            status: document.getElementById('paymentStatus').value
+        };
+
+        let db = JSON.parse(localStorage.getItem('data_' + activeUser) || "[]");
+        db.push(record);
+        localStorage.setItem('data_' + activeUser, JSON.stringify(db));
+
+        const doc = new jsPDF();
+        doc.setFillColor(46, 125, 50); doc.rect(0, 0, 210, 40, 'F');
+        doc.setTextColor(255, 255, 255); doc.setFontSize(22);
+        doc.text("SAGAR DEORI PRO - RECEIPT", 105, 25, {align: 'center'});
+        
+        doc.setTextColor(0,0,0); doc.setFontSize(14);
+        doc.text(`दिनांक: ${record.date}`, 20, 60);
+        doc.text(`किसान: ${record.name}`, 20, 75);
+        doc.text(`समय: ${record.time}`, 20, 90);
+        doc.setFontSize(18);
+        doc.text(`कुल हिसाब: ₹ ${record.amount}`, 20, 110);
+        doc.text(`स्थिती: ${record.status === 'Paid' ? 'नकद भुगतान प्राप्त' : 'बकाया उधारी'}`, 20, 125);
+        
+        doc.save(`${record.name}_${record.date}.pdf`);
+        alert("सुरक्षित किया गया!");
+        goHome();
+    }
+
+    function saveDiesel() {
+        const lit = document.getElementById('dLitre').value;
+        const cost = document.getElementById('dCost').value;
+        const date = document.getElementById('dDate').value;
+        if(!lit || !cost) return;
+        let db = JSON.parse(localStorage.getItem('diesel_' + activeUser) || "[]");
+        db.push({ id: Date.now(), date, lit, cost: parseFloat(cost) });
+        localStorage.setItem('diesel_' + activeUser, JSON.stringify(db));
+        alert("डीजल रिकॉर्ड सेव हुआ!");
+        renderDiesel();
+        document.getElementById('dLitre').value = "";
+        document.getElementById('dCost').value = "";
+    }
+
+    function refreshDashboard() {
+        let db = JSON.parse(localStorage.getItem('data_' + activeUser) || "[]");
+        let dDb = JSON.parse(localStorage.getItem('diesel_' + activeUser) || "[]");
+        let paid = db.filter(i => i.status === 'Paid').reduce((s, i) => s + i.amount, 0);
+        let pend = db.filter(i => i.status === 'Pending').reduce((s, i) => s + i.amount, 0);
+        let diesel = dDb.reduce((s, i) => s + i.cost, 0);
+        document.getElementById('displayEarned').innerText = "₹ " + paid.toLocaleString('hi-IN');
+        document.getElementById('displayPending').innerText = "₹ " + pend.toLocaleString('hi-IN');
+        document.getElementById('displayDiesel').innerText = "₹ " + diesel.toLocaleString('hi-IN');
+    }
+
+    function renderHistory() {
+        let db = JSON.parse(localStorage.getItem('data_' + activeUser) || "[]").reverse();
+        const cont = document.getElementById('historyListContainer');
+        cont.innerHTML = db.map(i => `
+            <div class="list-box ${i.status === 'Pending' ? 'pending' : ''}">
+                <div><b>${i.name}</b><br><small>${i.date} | ${i.time}</small></div>
+                <div style="text-align:right">
+                    <b style="color:var(--accent)">₹ ${i.amount}</b><br>
+                    <span class="badge ${i.status === 'Paid' ? 'badge-paid' : 'badge-pend'}">${i.status}</span>
+                </div>
+            </div>
+        `).join('') || "<p style='text-align:center;'>कोई रिकॉर्ड नहीं मिला।</p>";
+    }
+
+    function renderPending() {
+        let db = JSON.parse(localStorage.getItem('data_' + activeUser) || "[]").filter(i => i.status === 'Pending');
+        const cont = document.getElementById('pendingListContainer');
+        cont.innerHTML = db.map(i => `
+            <div class="app-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span><b>${i.name}</b><br><small>${i.date}</small></span>
+                    <b style="color:var(--danger); font-size:18px;">₹ ${i.amount}</b>
+                </div>
+                <button onclick="markAsPaid(${i.id})" style="padding:10px; margin-top:15px;">पैसे मिल गए ✅</button>
+            </div>
+        `).join('') || "<p style='text-align:center;'>सब क्लियर है! 👍</p>";
+    }
+
+    function markAsPaid(id) {
+        let db = JSON.parse(localStorage.getItem('data_' + activeUser));
+        db = db.map(r => r.id === id ? {...r, status: 'Paid'} : r);
+        localStorage.setItem('data_' + activeUser, JSON.stringify(db));
+        renderPending(); refreshDashboard();
+    }
+
+    function renderDiesel() {
+        let db = JSON.parse(localStorage.getItem('diesel_' + activeUser) || "[]").reverse();
+        document.getElementById('dieselListContainer').innerHTML = db.map(i => `
+            <div class="list-box">
+                <div><b>${i.date}</b><br><small>डीजल भरवाया</small></div>
+                <div style="text-align:right"><b>₹ ${i.cost}</b><br><small>${i.lit} L</small></div>
+            </div>
+        `).join('');
+    }
+
+    function shareWhatsApp() {
+        const n = document.getElementById('fName').value || "किसान";
+        const c = document.getElementById('resAmount').innerText;
+        const t = document.getElementById('resTimeLabel').innerText;
+        const s = document.getElementById('paymentStatus').value;
+        const msg = `*🚜 सागर देवरी ट्रैक्टर हिसाब*\n\n👤 किसान: ${n}\n📅 दिनांक: ${document.getElementById('fDate').value}\n⏳ कुल समय: ${t}\n💰 *हिसाब: ${c}*\n🚦 स्थिती: ${s === 'Paid' ? 'सफल ✅' : 'बकाया 🚩'}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`);
+    }
+
+    function exportToExcel() {
+        let db = JSON.parse(localStorage.getItem('data_' + activeUser) || "[]");
+        if(db.length === 0) { alert("डेटा नहीं है!"); return; }
+        const ws = XLSX.utils.json_to_sheet(db);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Tractor_Work");
+        XLSX.writeFile(wb, "Sagar_Deori_Report.xlsx");
+    }
+
+    function clearAllData() {
+        if(confirm("सावधान! सारा डेटा मिटाना चाहते हैं?")) {
+            localStorage.removeItem('data_' + activeUser);
+            localStorage.removeItem('diesel_' + activeUser);
+            location.reload();
+        }
+    }
+</script>
+</body>
+</html>
